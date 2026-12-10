@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odd Fish: Spot the Difference</title>
+<meta name="description" content="One fish is not like the others. Find it before the clock runs out!">
+<link rel="canonical" href="https://oddfish.biberbit.com/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Odd Fish: Spot the Difference">
+<meta property="og:description" content="One fish is not like the others. Find it before the clock runs out!">
+<meta property="og:url" content="https://oddfish.biberbit.com/">
+<meta property="og:image" content="https://oddfish.biberbit.com/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0d2a30">
+<link rel="icon" type="image/png" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/icon-192.png">
+<script>document.documentElement.classList.add("js")</script>
+<style>
+@font-face{font-family:"display";src:url(fonts/OddFishTail.woff) format("woff");font-weight:400;font-display:swap}@font-face{font-family:"body";src:url(fonts/Fredoka.woff) format("woff");font-weight:300 700;font-display:swap}
+:root{
+  --bg:#0d2a30;--violet:#2a7f86;--pink:#e0553f;--cyan:#8cc2a8;--gold:#e9b949;
+  --dw:400;--panel:#1a1042;--bar:rgba(13,7,34,.93);--foot:rgba(8,4,22,.6);--bezel:linear-gradient(150deg,#51419a,#150c33 45%,#2a1d5e);
+  --text:#f6f3ff;--muted:#cbc3ee;--line:rgba(255,255,255,.14);--card:rgba(255,255,255,.055);
+  --display:"display","Arial Black",system-ui,sans-serif;--body:"body",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;font-family:var(--body);font-size:17px;color:var(--text);background:var(--bg);line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+/* nothing may widen the page: floating art is cut at the screen edge (phones would zoom out otherwise) */
+html{overflow-x:hidden}
+main{overflow:hidden}
+@supports (overflow:clip){html,body{overflow-x:clip}main{overflow:clip}}
+img{max-width:100%;height:auto;display:block}
+i{font-style:normal}
+a{color:var(--gold)}
+a:focus-visible,.rail:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:8px}
+ul{list-style:none;margin:0;padding:0}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.wrap{position:relative;max-width:1160px;margin:0 auto;padding:0 22px}
+
+/* sky: twinkling canvas + drifting nebula, fixed behind everything */
+#sky,#sky2,.nebula{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+.nebula{z-index:-2;background:
+  radial-gradient(60vw 50vh at 85% 8%,color-mix(in srgb,var(--pink) 34%,transparent),transparent 70%),
+  radial-gradient(70vw 60vh at 8% 22%,color-mix(in srgb,var(--violet) 46%,transparent),transparent 70%),
+  radial-gradient(60vw 50vh at 60% 95%,color-mix(in srgb,var(--cyan) 20%,transparent),transparent 70%),
+  var(--bg)}
+
+/* sprites: one-row strips stepped with CSS */
+.spr{display:block;--z:var(--s);width:var(--z);height:var(--z);object-fit:contain}
+.dimg{--z:var(--s);width:var(--z);height:auto;max-width:none;filter:drop-shadow(0 12px 28px rgba(0,0,0,.5))}
+@media(max-width:759px){.spr,.dimg{--z:var(--m)}}
+.fl{position:absolute;display:block;translate:calc(var(--px,0)*var(--k,12)*1px) calc(var(--py,0)*var(--k,12)*1px);transition:translate .5s cubic-bezier(.2,.7,.2,1);animation:bob var(--bob,7s) ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-14px) rotate(1.5deg)}}
+.tw{position:absolute;width:var(--z);height:var(--z);background:var(--c);clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);animation:tw 3.4s ease-in-out var(--dl) infinite;opacity:0;pointer-events:none}
+@keyframes tw{0%,100%{opacity:0;transform:scale(.2) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:30;background:var(--bar);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:22px;height:60px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:var(--dw);font-size:1.25rem;color:var(--text);text-decoration:none;letter-spacing:.01em}
+.brand img{width:36px;height:36px;border-radius:9px}
+.top nav{display:none;gap:24px;margin-left:auto}
+.top nav a{color:var(--muted);text-decoration:none;font-weight:500;font-size:.98rem;transition:color .2s}
+.top nav a:hover{color:var(--text)}
+.pill{margin-left:auto;padding:8px 16px;border-radius:999px;font-weight:600;font-size:.92rem;text-decoration:none;color:#1d1140;background:linear-gradient(180deg,#ffe07a,var(--gold));box-shadow:0 0 22px -4px var(--gold);min-height:36px;display:inline-flex;align-items:center}
+@media(min-width:860px){.top nav{display:flex}.pill{margin-left:0}}
+
+/* hero */
+.hero{position:relative;padding:34px 0 30px}
+.hero>.wrap{display:grid;gap:26px;align-items:center}
+.logo{margin:0;max-width:min(520px,86vw)}
+.lg{position:relative;display:block;animation:pop .9s cubic-bezier(.2,1.5,.4,1) both}
+.lg.l2{width:74%;margin-top:-3%;animation-delay:.18s}
+.lg img{width:100%}
+.shine{position:absolute;inset:0;overflow:hidden;-webkit-mask:var(--mk) center/100% 100% no-repeat;mask:var(--mk) center/100% 100% no-repeat}
+.shine::after,.cta::after{content:"";position:absolute;top:0;bottom:0;left:0;width:36%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.85) 50%,transparent);transform:translateX(-130%) skewX(-18deg);animation:sweep 5s ease-in-out 1.2s infinite}
+.l2 .shine::after{animation-delay:1.6s}
+@keyframes sweep{0%{transform:translateX(-130%) skewX(-18deg)}45%,100%{transform:translateX(420%) skewX(-18deg)}}
+@keyframes pop{from{opacity:0;transform:scale(.55) translateY(20px)}}
+.tagline{font-size:clamp(1.1rem,2.4vw,1.4rem);color:var(--muted);max-width:32ch;margin:22px 0 28px;font-weight:500}
+.cta{position:relative;display:inline-flex;align-items:center;gap:12px;padding:15px 28px;border-radius:999px;font-weight:700;font-size:1.12rem;text-decoration:none;overflow:hidden;isolation:isolate;min-height:56px}
+.cta svg{width:26px;height:26px;flex:none}
+.cta.go{color:#1d1140;background:linear-gradient(180deg,#ffe68a,var(--gold) 55%,#f29a1f);box-shadow:0 6px 0 #a35a06,0 0 46px -6px var(--gold);transition:transform .15s,box-shadow .15s}
+.cta.go:hover{transform:translateY(-3px)}
+.cta.go:active{transform:translateY(3px);box-shadow:0 3px 0 #a35a06,0 0 30px -6px var(--gold)}
+.cta.soon{color:var(--text);border:2px solid transparent;background:linear-gradient(var(--panel),var(--panel)) padding-box,linear-gradient(110deg,var(--gold),var(--pink),var(--cyan),var(--violet),var(--gold)) border-box;box-shadow:0 0 40px -10px var(--pink)}
+.cta::after{z-index:-1;opacity:.6;animation-duration:3.6s;animation-delay:0s}
+.note{font-size:.95rem;color:var(--muted);margin:14px 0 0}
+.stats{display:flex;gap:10px;margin-top:34px}
+.stats li{flex:0 1 auto;min-width:0;padding:12px 14px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+.stats b{display:block;font-family:var(--display);font-weight:var(--dw);font-size:2.1rem;line-height:1;background:linear-gradient(180deg,#fff3c4,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums}
+.stats span{display:block;font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600;white-space:nowrap}
+
+.stage{position:relative;justify-self:center;width:min(100%,440px);aspect-ratio:1/1.16;margin-top:8px}
+.halo{position:absolute;inset:8% 4%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--pink) 60%,transparent),color-mix(in srgb,var(--violet) 38%,transparent) 55%,transparent);animation:breathe 6s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.1);opacity:.8}}
+.orbit{position:absolute;left:50%;top:50%;border-radius:50%;border:1.5px solid rgba(255,255,255,.16);transform:translate(-50%,-50%)}
+.orbit::after{content:"";position:absolute;top:-5px;left:50%;width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 16px 4px var(--gold)}
+.o1{width:104%;height:104%;animation:turn 26s linear infinite}
+.o2{width:76%;height:76%;animation:turn 18s linear infinite reverse;border-color:rgba(255,255,255,.1)}
+.o2::after{box-shadow:0 0 16px 4px var(--cyan)}
+@keyframes turn{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+.phone{display:block;border-radius:14% / 7.8%;padding:3.2%;background:var(--bezel);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.22),0 40px 80px -24px rgba(0,0,0,.85),0 0 90px -20px var(--g,var(--pink))}
+.phone img{width:100%;border-radius:11.5% / 6.5%}
+.hero-phone{left:24%;top:3%;width:52%}
+.hero-phone .phone{rotate:-5deg}
+.hero-boss{right:-9%;top:2%}
+.hero-art{left:-7%;bottom:-2%;width:38%}
+.hero-art img{rotate:-10deg;filter:drop-shadow(0 20px 30px rgba(0,0,0,.55))}
+@media(min-width:960px){
+  .hero{padding:56px 0 50px}
+  .hero>.wrap{grid-template-columns:1.05fr .95fr;gap:40px}
+  .stage{width:min(100%,560px)}
+}
+
+/* planet belt */
+.belt{position:relative;padding:26px 0 18px;border-block:1px solid var(--line);background:linear-gradient(90deg,rgba(123,60,255,.16),rgba(255,79,184,.12),rgba(63,224,255,.12));overflow:hidden}
+.track{display:flex;width:max-content;cursor:grab;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.track.drag{cursor:grabbing}
+.bi{display:grid;justify-items:center;gap:6px;padding:0 20px}
+.bi small{font-size:.78rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.belt-text{text-align:center;margin:16px 0 0;font-weight:500;color:var(--text);padding:0 22px}
+/* coming soon: a second, darker lane of outlines drifting the other way, under a label sitting on a thin line */
+.soon{margin-top:20px;padding-top:2px}
+.soon-tag{display:flex;align-items:center;gap:14px;margin:0 0 12px;padding:0 22px;font-size:.76rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text)}
+.soon-tag::before,.soon-tag::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--gold) 45%,transparent))}
+.soon-tag::after{background:linear-gradient(90deg,color-mix(in srgb,var(--gold) 45%,transparent),transparent)}
+.soon-tag span{display:inline-flex;align-items:center;gap:8px;padding:7px 16px;border-radius:999px;border:1px dashed color-mix(in srgb,var(--gold) 60%,transparent);background:rgba(8,4,24,.55);white-space:nowrap}
+.soon-tag svg{width:14px;height:14px;flex:none;color:var(--gold)}
+.soon-tag b{color:var(--gold)}
+.t2{padding:8px 0 6px;background:rgba(8,4,24,.42)}
+.t2 .bi{padding:0 16px}
+.t2 img{width:62px;height:62px;object-fit:contain}
+.t2 small{letter-spacing:.32em;color:color-mix(in srgb,var(--muted) 75%,transparent)}
+@media(max-width:759px){.t2 img{width:50px;height:50px}.t2 .bi{padding:0 12px}}
+/* still pieces on the belt get a small motion of their own (transform only) */
+.m-hop img{animation:hop 2.6s ease-in-out infinite}
+.m-hover img{animation:hop 3.4s ease-in-out infinite}
+.m-sway img{animation:sway 3.6s ease-in-out infinite}
+.m-spin img{animation:spin 36s linear infinite}
+@keyframes hop{50%{transform:translateY(-7px)}}
+@keyframes sway{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* sections */
+.sec,.show{position:relative;padding:76px 0}
+.sec.tight{padding:20px 0 60px}
+.intro{padding:76px 0 8px;text-align:center}
+.intro .lead{margin-inline:auto}
+h2{font-family:var(--display);font-weight:var(--dw);font-size:clamp(2rem,5.2vw,3.3rem);line-height:1.08;margin:0 0 14px;letter-spacing:.005em;text-wrap:balance;text-shadow:0 4px 0 rgba(0,0,0,.25)}
+h2 em{font-style:normal;background:linear-gradient(180deg,#fff0b0,var(--gold) 60%,#ff9d2e);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 18px color-mix(in srgb,var(--gold) 55%,transparent))}
+h3{font-family:var(--display);font-weight:var(--dw);letter-spacing:.01em}
+.lead{color:var(--muted);font-size:1.08rem;max-width:56ch;margin:0 0 22px}
+.head{text-align:center;margin-bottom:38px}
+.head .lead{margin-inline:auto}
+.eyebrow{display:inline-block;margin:0 0 14px;padding:6px 14px;border-radius:999px;font-size:.8rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--g);border:1px solid color-mix(in srgb,var(--g) 55%,transparent);background:color-mix(in srgb,var(--g) 12%,transparent)}
+.points{display:grid;gap:10px}
+.points li{display:flex;gap:10px;align-items:flex-start;font-weight:500}
+.points svg{width:20px;height:20px;flex:none;margin-top:4px;color:var(--g);filter:drop-shadow(0 0 6px var(--g))}
+
+.tease{display:flex;gap:16px;align-items:center;margin-top:28px;padding:16px 18px;border-radius:22px;border:1.5px dashed color-mix(in srgb,var(--g) 65%,transparent);background:color-mix(in srgb,var(--g) 9%,transparent)}
+.tease-art{display:flex;flex:none;border-radius:18px;background:radial-gradient(closest-side,color-mix(in srgb,var(--g) 70%,transparent),transparent)}
+.tease-art .spr{filter:brightness(0)}
+.tease-art .spr+.spr{margin-left:-22px}
+.tease-tag{margin:0 0 4px;font-size:.74rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--g)}
+.tease h3{margin:0 0 4px;font-size:1.35rem;line-height:1.1}
+.tease p:last-child{margin:0;color:var(--muted);font-size:.98rem}
+@media(max-width:480px){.tease{flex-direction:column;align-items:flex-start}}
+.show>.wrap{display:grid;gap:34px;align-items:center}
+.media{position:relative;justify-self:center;width:min(78vw,300px);padding:10px 0}
+.media .glow{position:absolute;inset:-8% -30%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--g) 48%,transparent),transparent);animation:breathe 7s ease-in-out infinite}
+.media .phone{position:relative;rotate:-3deg;transition:rotate .5s,transform .5s}
+.media:hover .phone{rotate:0deg}
+.media.two{width:min(86vw,400px)}
+.media.two .p1{width:66%;z-index:2}
+.media.two .p2{position:absolute;right:0;top:12%;width:58%;rotate:7deg;z-index:1;filter:brightness(.82)}
+.media.two:hover .p2{rotate:10deg;filter:none}
+.media .fl{z-index:3}
+@media(min-width:960px){
+  .show{padding:96px 0}
+  .show>.wrap{grid-template-columns:1fr 1fr;gap:70px}
+  .show.flip .media{order:2}
+  .media{width:300px}.media.two{width:430px}
+}
+
+.boss-grid{display:grid;gap:14px;grid-template-columns:repeat(2,1fr)}
+.boss{position:relative;border-radius:26px;padding:16px 12px 20px;text-align:center;background:radial-gradient(120% 70% at 50% 0,color-mix(in srgb,var(--g) 26%,transparent),transparent 72%),var(--card);border:1px solid color-mix(in srgb,var(--g) 40%,transparent)}
+.boss .spr{margin:0 auto;transition:scale .3s cubic-bezier(.2,1.6,.4,1)}
+.boss:hover{box-shadow:0 24px 60px -26px var(--g),inset 0 0 0 1px color-mix(in srgb,var(--g) 60%,transparent)}
+.boss:hover .spr{scale:1.12}
+.boss h3{margin:6px 0 8px;font-size:1.3rem;line-height:1.1}
+.chip{display:inline-block;margin:0;padding:4px 12px;border-radius:999px;font-size:.74rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#12092b;background:var(--g)}
+.does{margin:10px 0 4px;font-weight:500;font-size:.98rem}
+.quote{margin:0;color:var(--muted);font-style:italic;font-size:.92rem}
+.mystery .spr{filter:brightness(0)}
+@media(min-width:900px){.boss-grid{grid-template-columns:repeat(4,1fr);gap:18px}.boss{padding:20px 16px 24px}}
+
+.pu-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.pu{padding:22px 16px;border-radius:24px;background:var(--card);border:1px solid var(--line);text-align:center;transition:border-color .25s,background .25s}
+.pu:hover{border-color:color-mix(in srgb,var(--gold) 60%,transparent);background:rgba(255,255,255,.09)}
+.pu img{width:92px;height:92px;object-fit:contain;margin:0 auto 10px;animation:bob 5s ease-in-out var(--bd) infinite}
+.pu h3{margin:0 0 4px;font-size:1.25rem}
+.pu p{margin:0;color:var(--muted);font-size:.97rem}
+
+/* achievement medals: grey until they scroll in, then each one is won with a gold ring burst */
+.md-grid{display:grid;gap:12px;grid-template-columns:repeat(3,1fr)}
+.md{padding:18px 8px;border-radius:24px;background:var(--card);border:1px solid var(--line);text-align:center;transition:border-color .25s,background .25s}
+.md:hover{border-color:color-mix(in srgb,var(--gold) 60%,transparent);background:rgba(255,255,255,.09)}
+.mdl{position:relative;display:block;width:var(--mz,78px);height:var(--mz,78px);margin:0 auto 10px}
+.mdl img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.mdl .off{display:none}
+.mdl .on{transition:opacity .45s ease var(--ul,0s),transform .75s cubic-bezier(.2,1.7,.4,1) var(--ul,0s),scale .3s cubic-bezier(.2,1.6,.4,1)}
+.md:hover .on{scale:1.1}
+.mdl::after{content:"";position:absolute;inset:-18%;border-radius:50%;background:radial-gradient(closest-side,transparent 56%,color-mix(in srgb,var(--gold) 80%,transparent) 66%,transparent 78%);opacity:0;pointer-events:none}
+.js .mdl .off{display:block;transition:opacity .3s ease var(--ul,0s)}
+.js .md .on{opacity:0;transform:scale(.55) rotate(-14deg)}
+.js .md.in .on{opacity:1;transform:none}
+.js .md.in .off{opacity:0}
+.js .md.in .mdl::after{animation:burst .9s ease-out var(--ul,0s) both}
+@keyframes burst{0%{opacity:0;transform:scale(.55)}25%{opacity:1}100%{opacity:0;transform:scale(1.4)}}
+.md h3{margin:0 0 4px;font-size:1rem;line-height:1.15}
+.md p{margin:0;color:var(--muted);font-size:.82rem;line-height:1.35}
+@media(min-width:760px){.md-grid{grid-template-columns:repeat(5,1fr);gap:16px}.md{padding:22px 14px}.mdl{--mz:100px}.md h3{font-size:1.15rem}.md p{font-size:.92rem}}
+.boards{margin-top:40px;text-align:center}
+.boards h3{margin:0 0 18px;font-size:1.5rem}
+.boards h3 em{font-style:normal;color:var(--gold)}
+.boards ul{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 28px}
+.boards li{display:flex;align-items:center;gap:10px;font-weight:600}
+.boards img{width:56px;height:56px;object-fit:contain}
+
+.rail{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 22px 28px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.rail figure{flex:0 0 auto;width:min(58vw,240px);margin:0;scroll-snap-align:center}
+.rail figcaption{text-align:center;margin-top:14px;font-weight:600;color:var(--muted)}
+.rail .phone{transition:transform .3s cubic-bezier(.2,1.4,.4,1)}
+.rail figure:hover .phone{transform:translateY(-8px)}
+@media(min-width:1380px){.rail{justify-content:center}}
+
+.notes{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.nt{padding:24px 26px;border-radius:24px;background:var(--card);border:1px solid var(--line)}
+.nt h3{margin:0 0 6px;font-size:1.3rem;color:var(--cyan)}
+.nt p{margin:0;color:var(--muted)}
+
+.band{position:relative;overflow:hidden;text-align:center;padding:110px 0 120px;border-top:1px solid var(--line)}
+.band .spin{position:absolute;left:50%;top:50%;width:min(130vw,900px);max-width:none;transform:translate(-50%,-50%);opacity:.5;animation:turn 90s linear infinite}
+.band .lead{margin-inline:auto}
+.band-art{position:absolute;inset:0;max-width:1160px;margin:0 auto}
+
+footer{position:relative;padding:34px 0 44px;border-top:1px solid var(--line);font-size:.95rem;color:var(--muted);background:var(--foot)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center;justify-content:space-between}
+footer a{color:var(--text)}
+.studio{display:flex;align-items:center;gap:12px;text-decoration:none;font-weight:600}
+.studio img{width:36px;height:36px}
+footer nav{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center}
+footer nav a{min-height:44px;display:inline-flex;align-items:center}
+.legal{flex-basis:100%;margin:0;font-size:.82rem;opacity:.8}
+/* the official Google Play badge: shown exactly as supplied, with its clear space */
+.badge{display:inline-block;margin:16px;line-height:0}
+.badge img{height:64px;width:auto;max-width:none}
+
+/* sections outside the screen stop animating */
+.io main>section:not(.live) *,.io main>section:not(.live) *::before,.io main>section:not(.live) *::after{animation-play-state:paused!important}
+/* a slow device (no graphics acceleration): the decorations stand still so the page itself stays smooth */
+.lite .fl,.lite .halo,.lite .orbit,.lite .glow,.lite .tw,.lite .shine::after,.lite .cta::after,.lite .spin,.lite .pu img{animation:none!important}
+.lite .fl{transition:none}
+.lite .tw{opacity:.7;transform:rotate(45deg) scale(.8)}
+.lite .shine::after,.lite .cta::after{display:none}
+.lite .nebula,.lite #sky,.lite #sky2{display:none}
+.lite body{background:var(--stars,none) repeat,radial-gradient(900px 700px at 85% 140px,color-mix(in srgb,var(--pink) 34%,transparent),transparent 70%) no-repeat,radial-gradient(1000px 800px at 8% 460px,color-mix(in srgb,var(--violet) 46%,transparent),transparent 70%) no-repeat,var(--bg);background-size:var(--starsz,auto),auto,auto,auto}
+.lite .glow,.lite .halo,.lite .orbit,.lite .spin{display:none}
+.lite .boss{background:var(--card)}
+.lite .belt{background:rgba(123,60,255,.12)}
+.lite .rv{opacity:1;transform:none;transition:none}
+.lite .bi img,.lite .mdl::after{animation:none!important}
+.lite .md .on{opacity:1;transform:none;transition:none}
+.lite .mdl .off{display:none}
+.lite .dimg,.lite .hero-art img,.lite h2 em,.lite .points svg,.lite .media.two .p2{filter:none}
+.lite .phone{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.22)}
+.lite .cta.soon,.lite .cta.go,.lite .pill{box-shadow:none}
+.lite h2{text-shadow:none}
+/* scroll reveal */
+.js .rv{opacity:0;transform:translateY(34px);transition:opacity .8s ease var(--dl,0s),transform .8s cubic-bezier(.2,.8,.2,1) var(--dl,0s)}
+.js .rv.in{opacity:1;transform:none}
+/* click sparks */
+.spk{position:fixed;z-index:60;width:12px;height:12px;pointer-events:none;background:var(--c);clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);animation:spk .7s ease-out forwards}
+@keyframes spk{to{transform:translate(var(--dx),var(--dy)) scale(0) rotate(180deg);opacity:0}}
+
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .tw{opacity:.8}
+  .js .rv{opacity:1;transform:none}
+  .js .md .on{opacity:1;transform:none}
+  .js .mdl .off{display:none}
+}
+:root{--panel:#1f4a52;--bar:rgba(18,50,54,.95);--foot:rgba(9,28,32,.75);--bezel:linear-gradient(150deg,#3f7078,#123236 45%,#285a62);--text:#f2e6cc;--muted:#cfe3d6}
+.orbit{display:none}
+.stats b{font-variant-numeric:normal}
+#sky,#sky2{display:none}
+.nebula{background:radial-gradient(60vw 50vh at 85% 8%,color-mix(in srgb,var(--pink) 22%,transparent),transparent 70%),radial-gradient(70vw 60vh at 8% 22%,color-mix(in srgb,var(--violet) 46%,transparent),transparent 70%),radial-gradient(60vw 50vh at 60% 95%,color-mix(in srgb,var(--cyan) 14%,transparent),transparent 70%)}
+body{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='720' height='720'%3E%3Ccircle cx='162' cy='412' r='6' fill='none' stroke='%23f2e6cc' stroke-width='1.6' opacity='0.35'/%3E%3Ccircle cx='554' cy='102' r='4' fill='none' stroke='%23f2e6cc' stroke-width='1.6' opacity='0.29'/%3E%3Ccircle cx='525' cy='225' r='4' fill='none' stroke='%23f2e6cc' stroke-width='1.6' opacity='0.23'/%3E%3Ccircle cx='437' cy='80' r='7' fill='none' stroke='%23f2e6cc' stroke-width='1.6' opacity='0.27'/%3E%3Ccircle cx='445' cy='71' r='9' fill='none' stroke='%23f2e6cc' stroke-width='1.6' opacity='0.39'/%3E%3Ccircle cx='234' cy='651' r='4' fill='none' stroke='%23f2e6cc' stroke-width='1.6' opacity='0.35'/%3E%3Ccircle cx='596' cy='605' r='4' fill='none' stroke='%23f2e6cc' stroke-width='1.6' opacity='0.30'/%3E%3Ccircle cx='54' cy='577' r='5' fill='none' stroke='%23f2e6cc' stroke-width='1.6' opacity='0.39'/%3E%3Ccircle cx='437' cy='155' r='6' fill='none' stroke='%23f2e6cc' stroke-width='1.6' opacity='0.33'/%3E%3Ccircle cx='326' cy='584' r='9' fill='none' stroke='%23f2e6cc' stroke-width='1.6' opacity='0.38'/%3E%3Ccircle cx='112' cy='602' r='5' fill='none' stroke='%23f2e6cc' stroke-width='1.6' opacity='0.33'/%3E%3Ccircle cx='388' cy='106' r='5' fill='none' stroke='%23f2e6cc' stroke-width='1.6' opacity='0.33'/%3E%3Ccircle cx='583' cy='67' r='4' fill='none' stroke='%23f2e6cc' stroke-width='1.6' opacity='0.34'/%3E%3Ccircle cx='705' cy='553' r='7' fill='none' stroke='%23f2e6cc' stroke-width='1.6' opacity='0.31'/%3E%3Ccircle cx='484' cy='607' r='6' fill='none' stroke='%23f2e6cc' stroke-width='1.6' opacity='0.40'/%3E%3Crect x='374' y='310' width='3' height='2' rx='1' fill='%23e9b949' opacity='0.41'/%3E%3Crect x='253' y='87' width='3' height='3' rx='1' fill='%23e9b949' opacity='0.35'/%3E%3Crect x='355' y='463' width='3' height='3' rx='1' fill='%23e9b949' opacity='0.49'/%3E%3Crect x='124' y='528' width='4' height='2' rx='1' fill='%23e9b949' opacity='0.43'/%3E%3Crect x='159' y='504' width='4' height='2' rx='1' fill='%23e9b949' opacity='0.49'/%3E%3Crect x='83' y='575' width='3' height='2' rx='1' fill='%23e9b949' opacity='0.41'/%3E%3Crect x='612' y='512' width='4' height='2' rx='1' fill='%23e9b949' opacity='0.45'/%3E%3Crect x='280' y='489' width='2' height='2' rx='1' fill='%23e9b949' opacity='0.42'/%3E%3Crect x='321' y='666' width='4' height='2' rx='1' fill='%23e9b949' opacity='0.41'/%3E%3Crect x='688' y='359' width='2' height='2' rx='1' fill='%23e9b949' opacity='0.31'/%3E%3Crect x='629' y='123' width='4' height='2' rx='1' fill='%23e9b949' opacity='0.27'/%3E%3Crect x='298' y='136' width='3' height='2' rx='1' fill='%23e9b949' opacity='0.32'/%3E%3Crect x='512' y='86' width='3' height='2' rx='1' fill='%23e9b949' opacity='0.32'/%3E%3Crect x='288' y='144' width='4' height='3' rx='1' fill='%23e9b949' opacity='0.28'/%3E%3Crect x='429' y='371' width='4' height='2' rx='1' fill='%23e9b949' opacity='0.25'/%3E%3Crect x='184' y='158' width='3' height='3' rx='1' fill='%23e9b949' opacity='0.27'/%3E%3Crect x='500' y='607' width='3' height='2' rx='1' fill='%23e9b949' opacity='0.28'/%3E%3Crect x='153' y='433' width='3' height='3' rx='1' fill='%23e9b949' opacity='0.37'/%3E%3Crect x='132' y='711' width='2' height='2' rx='1' fill='%23e9b949' opacity='0.47'/%3E%3Crect x='700' y='576' width='4' height='2' rx='1' fill='%23e9b949' opacity='0.32'/%3E%3Crect x='110' y='497' width='4' height='2' rx='1' fill='%23e9b949' opacity='0.26'/%3E%3Crect x='217' y='455' width='3' height='2' rx='1' fill='%23e9b949' opacity='0.30'/%3E%3Crect x='57' y='108' width='2' height='3' rx='1' fill='%23e9b949' opacity='0.25'/%3E%3Crect x='107' y='376' width='2' height='2' rx='1' fill='%23e9b949' opacity='0.46'/%3E%3Crect x='632' y='389' width='3' height='3' rx='1' fill='%23e9b949' opacity='0.28'/%3E%3Crect x='359' y='620' width='3' height='2' rx='1' fill='%23e9b949' opacity='0.24'/%3E%3Crect x='503' y='481' width='4' height='2' rx='1' fill='%23e9b949' opacity='0.29'/%3E%3Crect x='151' y='108' width='3' height='3' rx='1' fill='%23e9b949' opacity='0.28'/%3E%3Crect x='712' y='169' width='2' height='2' rx='1' fill='%23e9b949' opacity='0.49'/%3E%3Crect x='544' y='374' width='3' height='3' rx='1' fill='%23e9b949' opacity='0.36'/%3E%3Crect x='31' y='544' width='3' height='3' rx='1' fill='%23e9b949' opacity='0.46'/%3E%3Crect x='716' y='271' width='3' height='2' rx='1' fill='%23e9b949' opacity='0.31'/%3E%3Crect x='232' y='549' width='3' height='3' rx='1' fill='%23e9b949' opacity='0.27'/%3E%3Crect x='203' y='249' width='4' height='3' rx='1' fill='%23e9b949' opacity='0.44'/%3E%3Crect x='208' y='534' width='4' height='2' rx='1' fill='%23e9b949' opacity='0.42'/%3E%3Crect x='32' y='290' width='4' height='2' rx='1' fill='%23e9b949' opacity='0.26'/%3E%3Crect x='623' y='356' width='4' height='3' rx='1' fill='%23e9b949' opacity='0.50'/%3E%3Crect x='377' y='86' width='3' height='2' rx='1' fill='%23e9b949' opacity='0.27'/%3E%3Crect x='205' y='349' width='3' height='2' rx='1' fill='%23e9b949' opacity='0.39'/%3E%3Crect x='628' y='5' width='4' height='3' rx='1' fill='%23e9b949' opacity='0.30'/%3E%3Crect x='662' y='90' width='2' height='2' rx='1' fill='%23e9b949' opacity='0.43'/%3E%3Crect x='208' y='493' width='3' height='2' rx='1' fill='%23e9b949' opacity='0.44'/%3E%3Crect x='344' y='92' width='4' height='2' rx='1' fill='%23e9b949' opacity='0.32'/%3E%3Crect x='90' y='166' width='3' height='2' rx='1' fill='%23e9b949' opacity='0.21'/%3E%3Crect x='608' y='480' width='3' height='3' rx='1' fill='%23e9b949' opacity='0.45'/%3E%3Crect x='489' y='677' width='3' height='2' rx='1' fill='%23e9b949' opacity='0.36'/%3E%3C/svg%3E") repeat,var(--bg)}
+.lite body{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='720' height='720'%3E%3Ccircle cx='162' cy='412' r='6' fill='none' stroke='%23f2e6cc' stroke-width='1.6' opacity='0.35'/%3E%3Ccircle cx='554' cy='102' r='4' fill='none' stroke='%23f2e6cc' stroke-width='1.6' opacity='0.29'/%3E%3Ccircle cx='525' cy='225' r='4' fill='none' stroke='%23f2e6cc' stroke-width='1.6' opacity='0.23'/%3E%3Ccircle cx='437' cy='80' r='7' fill='none' stroke='%23f2e6cc' stroke-width='1.6' opacity='0.27'/%3E%3Ccircle cx='445' cy='71' r='9' fill='none' stroke='%23f2e6cc' stroke-width='1.6' opacity='0.39'/%3E%3Ccircle cx='234' cy='651' r='4' fill='none' stroke='%23f2e6cc' stroke-width='1.6' opacity='0.35'/%3E%3Ccircle cx='596' cy='605' r='4' fill='none' stroke='%23f2e6cc' stroke-width='1.6' opacity='0.30'/%3E%3Ccircle cx='54' cy='577' r='5' fill='none' stroke='%23f2e6cc' stroke-width='1.6' opacity='0.39'/%3E%3Ccircle cx='437' cy='155' r='6' fill='none' stroke='%23f2e6cc' stroke-width='1.6' opacity='0.33'/%3E%3Ccircle cx='326' cy='584' r='9' fill='none' stroke='%23f2e6cc' stroke-width='1.6' opacity='0.38'/%3E%3Ccircle cx='112' cy='602' r='5' fill='none' stroke='%23f2e6cc' stroke-width='1.6' opacity='0.33'/%3E%3Ccircle cx='388' cy='106' r='5' fill='none' stroke='%23f2e6cc' stroke-width='1.6' opacity='0.33'/%3E%3Ccircle cx='583' cy='67' r='4' fill='none' stroke='%23f2e6cc' stroke-width='1.6' opacity='0.34'/%3E%3Ccircle cx='705' cy='553' r='7' fill='none' stroke='%23f2e6cc' stroke-width='1.6' opacity='0.31'/%3E%3Ccircle cx='484' cy='607' r='6' fill='none' stroke='%23f2e6cc' stroke-width='1.6' opacity='0.40'/%3E%3Crect x='374' y='310' width='3' height='2' rx='1' fill='%23e9b949' opacity='0.41'/%3E%3Crect x='253' y='87' width='3' height='3' rx='1' fill='%23e9b949' opacity='0.35'/%3E%3Crect x='355' y='463' width='3' height='3' rx='1' fill='%23e9b949' opacity='0.49'/%3E%3Crect x='124' y='528' width='4' height='2' rx='1' fill='%23e9b949' opacity='0.43'/%3E%3Crect x='159' y='504' width='4' height='2' rx='1' fill='%23e9b949' opacity='0.49'/%3E%3Crect x='83' y='575' width='3' height='2' rx='1' fill='%23e9b949' opacity='0.41'/%3E%3Crect x='612' y='512' width='4' height='2' rx='1' fill='%23e9b949' opacity='0.45'/%3E%3Crect x='280' y='489' width='2' height='2' rx='1' fill='%23e9b949' opacity='0.42'/%3E%3Crect x='321' y='666' width='4' height='2' rx='1' fill='%23e9b949' opacity='0.41'/%3E%3Crect x='688' y='359' width='2' height='2' rx='1' fill='%23e9b949' opacity='0.31'/%3E%3Crect x='629' y='123' width='4' height='2' rx='1' fill='%23e9b949' opacity='0.27'/%3E%3Crect x='298' y='136' width='3' height='2' rx='1' fill='%23e9b949' opacity='0.32'/%3E%3Crect x='512' y='86' width='3' height='2' rx='1' fill='%23e9b949' opacity='0.32'/%3E%3Crect x='288' y='144' width='4' height='3' rx='1' fill='%23e9b949' opacity='0.28'/%3E%3Crect x='429' y='371' width='4' height='2' rx='1' fill='%23e9b949' opacity='0.25'/%3E%3Crect x='184' y='158' width='3' height='3' rx='1' fill='%23e9b949' opacity='0.27'/%3E%3Crect x='500' y='607' width='3' height='2' rx='1' fill='%23e9b949' opacity='0.28'/%3E%3Crect x='153' y='433' width='3' height='3' rx='1' fill='%23e9b949' opacity='0.37'/%3E%3Crect x='132' y='711' width='2' height='2' rx='1' fill='%23e9b949' opacity='0.47'/%3E%3Crect x='700' y='576' width='4' height='2' rx='1' fill='%23e9b949' opacity='0.32'/%3E%3Crect x='110' y='497' width='4' height='2' rx='1' fill='%23e9b949' opacity='0.26'/%3E%3Crect x='217' y='455' width='3' height='2' rx='1' fill='%23e9b949' opacity='0.30'/%3E%3Crect x='57' y='108' width='2' height='3' rx='1' fill='%23e9b949' opacity='0.25'/%3E%3Crect x='107' y='376' width='2' height='2' rx='1' fill='%23e9b949' opacity='0.46'/%3E%3Crect x='632' y='389' width='3' height='3' rx='1' fill='%23e9b949' opacity='0.28'/%3E%3Crect x='359' y='620' width='3' height='2' rx='1' fill='%23e9b949' opacity='0.24'/%3E%3Crect x='503' y='481' width='4' height='2' rx='1' fill='%23e9b949' opacity='0.29'/%3E%3Crect x='151' y='108' width='3' height='3' rx='1' fill='%23e9b949' opacity='0.28'/%3E%3Crect x='712' y='169' width='2' height='2' rx='1' fill='%23e9b949' opacity='0.49'/%3E%3Crect x='544' y='374' width='3' height='3' rx='1' fill='%23e9b949' opacity='0.36'/%3E%3Crect x='31' y='544' width='3' height='3' rx='1' fill='%23e9b949' opacity='0.46'/%3E%3Crect x='716' y='271' width='3' height='2' rx='1' fill='%23e9b949' opacity='0.31'/%3E%3Crect x='232' y='549' width='3' height='3' rx='1' fill='%23e9b949' opacity='0.27'/%3E%3Crect x='203' y='249' width='4' height='3' rx='1' fill='%23e9b949' opacity='0.44'/%3E%3Crect x='208' y='534' width='4' height='2' rx='1' fill='%23e9b949' opacity='0.42'/%3E%3Crect x='32' y='290' width='4' height='2' rx='1' fill='%23e9b949' opacity='0.26'/%3E%3Crect x='623' y='356' width='4' height='3' rx='1' fill='%23e9b949' opacity='0.50'/%3E%3Crect x='377' y='86' width='3' height='2' rx='1' fill='%23e9b949' opacity='0.27'/%3E%3Crect x='205' y='349' width='3' height='2' rx='1' fill='%23e9b949' opacity='0.39'/%3E%3Crect x='628' y='5' width='4' height='3' rx='1' fill='%23e9b949' opacity='0.30'/%3E%3Crect x='662' y='90' width='2' height='2' rx='1' fill='%23e9b949' opacity='0.43'/%3E%3Crect x='208' y='493' width='3' height='2' rx='1' fill='%23e9b949' opacity='0.44'/%3E%3Crect x='344' y='92' width='4' height='2' rx='1' fill='%23e9b949' opacity='0.32'/%3E%3Crect x='90' y='166' width='3' height='2' rx='1' fill='%23e9b949' opacity='0.21'/%3E%3Crect x='608' y='480' width='3' height='3' rx='1' fill='%23e9b949' opacity='0.45'/%3E%3Crect x='489' y='677' width='3' height='2' rx='1' fill='%23e9b949' opacity='0.36'/%3E%3C/svg%3E") repeat,radial-gradient(900px 700px at 85% 140px,color-mix(in srgb,var(--pink) 22%,transparent),transparent 70%) no-repeat,radial-gradient(1000px 800px at 8% 460px,color-mix(in srgb,var(--violet) 46%,transparent),transparent 70%) no-repeat,var(--bg);background-size:auto}
+
+</style>
+</head>
+<body>
+<div class="nebula" aria-hidden="true"></div>
+<canvas id="sky" aria-hidden="true"></canvas><canvas id="sky2" aria-hidden="true"></canvas>
+
+<header class="top"><div class="wrap">
+  <a class="brand" href="#"><img src="img/icon-192.png" width="36" height="36" alt="">Odd Fish</a>
+  <nav aria-label="Sections"><a href="#schools">The game</a><a href="#rounds">Rounds</a><a href="#tank">Fish Tank</a><a href="#locals">Creatures</a></nav>
+  <a class="pill" href="#get">Coming soon</a>
+</div></header>
+
+<main>
+
+<section class="hero"><div class="wrap">
+  <div class="copy">
+    <h1 class="logo"><span class="vh">Odd Fish: Spot the Difference</span><span class="lg l1"><img src="img/logo-900.webp" width="581" height="493" alt=""><i class="shine" style="--mk:url(img/logo-900.webp)"></i></span></h1>
+    <p class="tagline">One fish is not like the others. Find it before the clock runs out!</p>
+    <span class="cta soon"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600-2.600 7.900-2.600-7.900-7.900-2.600 7.900-2.600z"/></svg><span>Coming soon to Google Play</span></span><p class="note">Now in closed testing on Android.</p>
+    <ul class="stats"><li><b data-count="200">200</b><span>levels in 20 sea zones</span></li><li><b data-count="124">124</b><span>creatures to meet</span></li><li><b data-count="8">8</b><span>modes in their own art style</span></li></ul>
+  </div>
+  <div class="stage" aria-hidden="true">
+    <i class="halo"></i>
+    <span class="fl" style="left:-10%;top:10%;--k:28;--bob:6s"><img class="dimg" src="img/seahorse-166.webp" width="95" height="166" alt="" style="--s:104px;--m:70px"></span><span class="fl" style="left:84%;top:48%;--k:22;--bob:7s"><img class="dimg" src="img/jelly-160.webp" width="160" height="107" alt="" style="--s:100px;--m:66px"></span><span class="fl" style="left:-10%;top:74%;--k:14;--bob:9s"><img class="dimg" src="img/turtle-186.webp" width="186" height="177" alt="" style="--s:116px;--m:76px"></span><span class="fl" style="left:76%;top:84%;--k:30;--bob:5s"><img class="dimg" src="img/puffer-134.webp" width="134" height="121" alt="" style="--s:84px;--m:58px"></span><span class="fl" style="left:6%;top:42%;--k:20;--bob:8s"><img class="dimg" src="img/fish_blue-154.webp" width="154" height="94" alt="" style="--s:96px;--m:64px"></span>
+    <span class="fl hero-phone" style="--k:8;--bob:9s"><span class="phone"><img src="img/shot-home-720.webp" srcset="img/shot-home-420.webp 420w, img/shot-home-720.webp 720w" sizes="(min-width:960px) 290px, 56vw" width="720" height="1267" alt="The Odd Fish home screen: the orange fish under the title" decoding="async"></span></span>
+    <span class="fl hero-boss" style="--k:26;--bob:6s"><img class="spr" src="img/hero_fish-368.webp" width="368" height="225" alt="" style="--s:230px;--m:140px"></span>
+    
+    <i class="tw" style="left:20.3%;top:48.5%;--z:10px;--dl:3.72s;--c:#ffc1ee"></i><i class="tw" style="left:29.4%;top:79.8%;--z:8px;--dl:2.32s;--c:#ffe9a8"></i><i class="tw" style="left:85.1%;top:77.8%;--z:10px;--dl:2.16s;--c:#bfe9ff"></i><i class="tw" style="left:26.9%;top:27.0%;--z:16px;--dl:1.01s;--c:#ffc1ee"></i><i class="tw" style="left:97.3%;top:36.3%;--z:8px;--dl:2.59s;--c:#bfe9ff"></i><i class="tw" style="left:7.7%;top:43.0%;--z:16px;--dl:1.97s;--c:#fff"></i><i class="tw" style="left:59.2%;top:32.1%;--z:16px;--dl:2.74s;--c:#fff"></i><i class="tw" style="left:12.6%;top:13.5%;--z:12px;--dl:3.74s;--c:#ffc1ee"></i>
+  </div>
+</div></section>
+<section class="belt" aria-label="60 sea creatures to meet, and 64 more in the special modes"><div class="track" data-v="-0.045" aria-hidden="true"><span class="bi m-sway"><img class="spr" src="img/seahorse-96.webp" width="55" height="96" alt="" loading="lazy" style="--s:76px;--m:60px"><small>Seahorse</small></span><span class="bi m-hover"><img class="spr" src="img/jelly-96.webp" width="96" height="64" alt="" loading="lazy" style="--s:76px;--m:60px"><small>Jellyfish</small></span><span class="bi m-hop"><img class="spr" src="img/clownfish-96.webp" width="96" height="81" alt="" loading="lazy" style="--s:76px;--m:60px"><small>Clownfish</small></span><span class="bi m-sway"><img class="spr" src="img/turtle-96.webp" width="96" height="91" alt="" loading="lazy" style="--s:76px;--m:60px"><small>Sea Turtle</small></span><span class="bi m-hover"><img class="spr" src="img/octopus-96.webp" width="96" height="81" alt="" loading="lazy" style="--s:76px;--m:60px"><small>Octopus</small></span><span class="bi m-sway"><img class="spr" src="img/puffer-96.webp" width="96" height="87" alt="" loading="lazy" style="--s:76px;--m:60px"><small>Pufferfish</small></span><span class="bi m-hover"><img class="spr" src="img/angelfish-96.webp" width="96" height="91" alt="" loading="lazy" style="--s:76px;--m:60px"><small>Angelfish</small></span><span class="bi m-hop"><img class="spr" src="img/manta-96.webp" width="96" height="94" alt="" loading="lazy" style="--s:76px;--m:60px"><small>Manta Ray</small></span><span class="bi m-sway"><img class="spr" src="img/crab-96.webp" width="80" height="96" alt="" loading="lazy" style="--s:76px;--m:60px"><small>Crab</small></span><span class="bi m-hover"><img class="spr" src="img/star-96.webp" width="96" height="94" alt="" loading="lazy" style="--s:76px;--m:60px"><small>Starfish</small></span><span class="bi m-sway"><img class="spr" src="img/narwhal-96.webp" width="96" height="48" alt="" loading="lazy" style="--s:76px;--m:60px"><small>Narwhal</small></span><span class="bi m-hover"><img class="spr" src="img/whale-96.webp" width="96" height="82" alt="" loading="lazy" style="--s:76px;--m:60px"><small>Whale</small></span><span class="bi m-hop"><img class="spr" src="img/dolphin-96.webp" width="96" height="71" alt="" loading="lazy" style="--s:76px;--m:60px"><small>Dolphin</small></span><span class="bi m-sway"><img class="spr" src="img/lionfish-96.webp" width="96" height="95" alt="" loading="lazy" style="--s:76px;--m:60px"><small>Lionfish</small></span><span class="bi m-hover"><img class="spr" src="img/nautilus-96.webp" width="96" height="81" alt="" loading="lazy" style="--s:76px;--m:60px"><small>Nautilus</small></span><span class="bi m-sway"><img class="spr" src="img/orca-96.webp" width="96" height="77" alt="" loading="lazy" style="--s:76px;--m:60px"><small>Orca</small></span><span class="bi m-sway"><img class="spr" src="img/seahorse-96.webp" width="55" height="96" alt="" loading="lazy" style="--s:76px;--m:60px"><small>Seahorse</small></span><span class="bi m-hover"><img class="spr" src="img/jelly-96.webp" width="96" height="64" alt="" loading="lazy" style="--s:76px;--m:60px"><small>Jellyfish</small></span><span class="bi m-hop"><img class="spr" src="img/clownfish-96.webp" width="96" height="81" alt="" loading="lazy" style="--s:76px;--m:60px"><small>Clownfish</small></span><span class="bi m-sway"><img class="spr" src="img/turtle-96.webp" width="96" height="91" alt="" loading="lazy" style="--s:76px;--m:60px"><small>Sea Turtle</small></span><span class="bi m-hover"><img class="spr" src="img/octopus-96.webp" width="96" height="81" alt="" loading="lazy" style="--s:76px;--m:60px"><small>Octopus</small></span><span class="bi m-sway"><img class="spr" src="img/puffer-96.webp" width="96" height="87" alt="" loading="lazy" style="--s:76px;--m:60px"><small>Pufferfish</small></span><span class="bi m-hover"><img class="spr" src="img/angelfish-96.webp" width="96" height="91" alt="" loading="lazy" style="--s:76px;--m:60px"><small>Angelfish</small></span><span class="bi m-hop"><img class="spr" src="img/manta-96.webp" width="96" height="94" alt="" loading="lazy" style="--s:76px;--m:60px"><small>Manta Ray</small></span><span class="bi m-sway"><img class="spr" src="img/crab-96.webp" width="80" height="96" alt="" loading="lazy" style="--s:76px;--m:60px"><small>Crab</small></span><span class="bi m-hover"><img class="spr" src="img/star-96.webp" width="96" height="94" alt="" loading="lazy" style="--s:76px;--m:60px"><small>Starfish</small></span><span class="bi m-sway"><img class="spr" src="img/narwhal-96.webp" width="96" height="48" alt="" loading="lazy" style="--s:76px;--m:60px"><small>Narwhal</small></span><span class="bi m-hover"><img class="spr" src="img/whale-96.webp" width="96" height="82" alt="" loading="lazy" style="--s:76px;--m:60px"><small>Whale</small></span><span class="bi m-hop"><img class="spr" src="img/dolphin-96.webp" width="96" height="71" alt="" loading="lazy" style="--s:76px;--m:60px"><small>Dolphin</small></span><span class="bi m-sway"><img class="spr" src="img/lionfish-96.webp" width="96" height="95" alt="" loading="lazy" style="--s:76px;--m:60px"><small>Lionfish</small></span><span class="bi m-hover"><img class="spr" src="img/nautilus-96.webp" width="96" height="81" alt="" loading="lazy" style="--s:76px;--m:60px"><small>Nautilus</small></span><span class="bi m-sway"><img class="spr" src="img/orca-96.webp" width="96" height="77" alt="" loading="lazy" style="--s:76px;--m:60px"><small>Orca</small></span></div><p class="belt-text">60 sea creatures to meet, and 64 more in the special modes</p></section>
+<section class="intro"><div class="wrap rv"><h2>A whole school swims by, and <em>one is different</em>.</h2><p class="lead">A slightly different colour, a missing stripe, a tail of another shape, a fish swimming the wrong way. Odd Fish is a quick game of sharp eyes and focus, printed like a 1950s picture book.</p></div></section>
+
+<section class="show" id="schools" style="--g:#e9b949"><div class="wrap">
+  <div class="media rv"><i class="glow"></i><span class="phone p1"><img src="img/shot-three_schools-720.webp" srcset="img/shot-three_schools-420.webp 420w, img/shot-three_schools-720.webp 720w" sizes="(min-width:960px) 270px, 52vw" width="720" height="1267" alt="A level with three schools to search, one after another" loading="lazy" decoding="async"></span><span class="fl" style="left:-20%;top:8%;--k:26;--bob:6s"><img class="dimg" src="img/clownfish-176.webp" width="176" height="149" alt="" loading="lazy" style="--s:110px;--m:76px"></span><span class="fl" style="left:78%;top:70%;--k:18;--bob:8s"><img class="dimg" src="img/angelfish-160.webp" width="160" height="152" alt="" loading="lazy" style="--s:100px;--m:70px"></span><i class="tw" style="left:37.8%;top:91.2%;--z:12px;--dl:3.11s;--c:#fff"></i><i class="tw" style="left:15.1%;top:59.0%;--z:20px;--dl:2.18s;--c:#fff"></i><i class="tw" style="left:90.3%;top:49.9%;--z:16px;--dl:1.80s;--c:#fff"></i><i class="tw" style="left:50.6%;top:30.7%;--z:12px;--dl:3.40s;--c:#fff"></i></div>
+  <div class="text rv" style="--dl:.12s">
+    <p class="eyebrow">The game</p>
+    <h2>Tap the one that is <em>different</em></h2>
+    <p class="lead">It teaches you as you go and gets tricky at a fair, steady pace, from the Sunny Shallows down to the Abyss.</p>
+    <ul class="points"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600-2.600 7.900-2.600-7.900-7.900-2.600 7.900-2.600z"/></svg><span>200 levels across 20 sea zones, each with its own painted water</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600-2.600 7.900-2.600-7.900-7.900-2.600 7.900-2.600z"/></svg><span>Fast finds build a combo and a bigger score</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600-2.600 7.900-2.600-7.900-7.900-2.600 7.900-2.600z"/></svg><span>Your zone is saved: you never start from the very beginning</span></li></ul>
+    
+  </div>
+</div></section>
+<section class="show flip" id="rounds" style="--g:#6fb7d9"><div class="wrap">
+  <div class="media rv"><i class="glow"></i><span class="phone p1"><img src="img/shot-lights_out-720.webp" srcset="img/shot-lights_out-420.webp 420w, img/shot-lights_out-720.webp 720w" sizes="(min-width:960px) 270px, 52vw" width="720" height="1267" alt="A Lights Out round: the school is seen only inside two moving lights" loading="lazy" decoding="async"></span><span class="fl" style="left:-22%;top:56%;--k:16;--bob:7s"><img class="dimg" src="img/angler-192.webp" width="192" height="152" alt="" loading="lazy" style="--s:120px;--m:80px"></span><i class="tw" style="left:71.4%;top:75.2%;--z:16px;--dl:3.07s;--c:#bfe9ff"></i><i class="tw" style="left:9.2%;top:65.4%;--z:20px;--dl:3.01s;--c:#fff"></i><i class="tw" style="left:71.5%;top:76.7%;--z:10px;--dl:3.63s;--c:#fff"></i><i class="tw" style="left:71.7%;top:4.3%;--z:12px;--dl:3.87s;--c:#fff"></i></div>
+  <div class="text rv" style="--dl:.12s">
+    <p class="eyebrow">Never the same twice</p>
+    <h2>Rounds that <em>change the rules</em></h2>
+    <p class="lead">Double Trouble, Lights Out, Keep Your Eye On It, Quick Fire, Find the Twins, Triple Threat and Five Alive, with seaweed, ink clouds, a passing shark and storms on the way.</p>
+    <ul class="points"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600-2.600 7.900-2.600-7.900-7.900-2.600 7.900-2.600z"/></svg><span>Schools in rows, lanes, rings and whirlpools</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600-2.600 7.900-2.600-7.900-7.900-2.600 7.900-2.600z"/></svg><span>A Gold Rush in the middle of every zone, with a treasure chest</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600-2.600 7.900-2.600-7.900-7.900-2.600 7.900-2.600z"/></svg><span>Helpers for a hard moment</span></li></ul>
+    
+  </div>
+</div></section>
+<section class="show" id="modes" style="--g:#c98bd6"><div class="wrap">
+  <div class="media rv"><i class="glow"></i><span class="phone p1"><img src="img/shot-map-720.webp" srcset="img/shot-map-420.webp 420w, img/shot-map-720.webp 720w" sizes="(min-width:960px) 270px, 52vw" width="720" height="1267" alt="The map of the 20 sea zones" loading="lazy" decoding="async"></span><span class="fl" style="left:78%;top:6%;--k:24;--bob:6s"><img class="dimg" src="img/m_glass_seahorse-166.webp" width="92" height="166" alt="" loading="lazy" style="--s:104px;--m:72px"></span><span class="fl" style="left:-22%;top:70%;--k:14;--bob:9s"><img class="dimg" src="img/m_fabric_whale-192.webp" width="192" height="154" alt="" loading="lazy" style="--s:120px;--m:80px"></span><span class="fl" style="left:80%;top:76%;--k:30;--bob:7s"><img class="dimg" src="img/m_metal_ray-154.webp" width="148" height="154" alt="" loading="lazy" style="--s:96px;--m:66px"></span><i class="tw" style="left:8.7%;top:5.1%;--z:20px;--dl:0.61s;--c:#ffe9a8"></i><i class="tw" style="left:27.1%;top:70.7%;--z:8px;--dl:1.71s;--c:#ffe9a8"></i><i class="tw" style="left:16.5%;top:8.9%;--z:20px;--dl:0.89s;--c:#ffc1ee"></i><i class="tw" style="left:82.9%;top:25.9%;--z:16px;--dl:1.65s;--c:#fff"></i></div>
+  <div class="text rv" style="--dl:.12s">
+    <p class="eyebrow">Special modes</p>
+    <h2>Eight seas, <em>eight art styles</em></h2>
+    <p class="lead">A new mode opens every 20 levels: the glowing deep, a koi garden, an old naturalist&#x27;s book, a woodblock sea, a glass reef, a clay sea, a stitched sea and the iron deep.</p>
+    <ul class="points"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600-2.600 7.900-2.600-7.900-7.900-2.600 7.900-2.600z"/></svg><span>20 levels in each mode</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600-2.600 7.900-2.600-7.900-7.900-2.600 7.900-2.600z"/></svg><span>Every mode has 8 creatures of its own, made of its own material</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600-2.600 7.900-2.600-7.900-7.900-2.600 7.900-2.600z"/></svg><span>A tune of its own for every mode</span></li></ul>
+    
+  </div>
+</div></section>
+<section class="show flip" id="tank" style="--g:#8cc2a8"><div class="wrap">
+  <div class="media rv"><i class="glow"></i><span class="phone p1"><img src="img/shot-tank-720.webp" srcset="img/shot-tank-420.webp 420w, img/shot-tank-720.webp 720w" sizes="(min-width:960px) 270px, 52vw" width="720" height="1267" alt="The Fish Tank with several creatures and plants" loading="lazy" decoding="async"></span><span class="fl" style="left:-16%;top:10%;--k:22;--bob:8s"><img class="dimg" src="img/star-154.webp" width="154" height="151" alt="" loading="lazy" style="--s:96px;--m:66px"></span><span class="fl" style="left:78%;top:74%;--k:18;--bob:6s"><img class="dimg" src="img/crab-160.webp" width="134" height="160" alt="" loading="lazy" style="--s:100px;--m:70px"></span><i class="tw" style="left:72.0%;top:81.2%;--z:16px;--dl:3.65s;--c:#bfe9ff"></i><i class="tw" style="left:15.1%;top:6.9%;--z:12px;--dl:0.41s;--c:#fff"></i><i class="tw" style="left:26.5%;top:61.9%;--z:10px;--dl:3.58s;--c:#fff"></i><i class="tw" style="left:73.7%;top:78.8%;--z:12px;--dl:0.61s;--c:#ffe9a8"></i></div>
+  <div class="text rv" style="--dl:.12s">
+    <p class="eyebrow">Your own aquarium</p>
+    <h2>A <em>Fish Tank</em> of your own</h2>
+    <p class="lead">Keep the creatures you meet, feed them and keep the glass clean, choose the aquarium and the plants, and your fish give you pearls.</p>
+    <ul class="points"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600-2.600 7.900-2.600-7.900-7.900-2.600 7.900-2.600z"/></svg><span>Every fish you meet can move in</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600-2.600 7.900-2.600-7.900-7.900-2.600 7.900-2.600z"/></svg><span>Nothing ever dies</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600-2.600 7.900-2.600-7.900-7.900-2.600 7.900-2.600z"/></svg><span>Aquariums and plants to choose from</span></li></ul>
+    
+  </div>
+</div></section>
+<section class="show" id="daily" style="--g:#e0553f"><div class="wrap">
+  <div class="media rv two"><i class="glow"></i><span class="phone p1"><img src="img/shot-daily-720.webp" srcset="img/shot-daily-420.webp 420w, img/shot-daily-720.webp 720w" sizes="(min-width:960px) 270px, 52vw" width="720" height="1267" alt="The Daily Fish result with five marks" loading="lazy" decoding="async"></span><span class="phone p2"><img src="img/shot-tide-720.webp" srcset="img/shot-tide-420.webp 420w, img/shot-tide-720.webp 720w" sizes="(min-width:960px) 270px, 52vw" width="720" height="1267" alt="A tide level" loading="lazy" decoding="async"></span><span class="fl" style="left:-24%;top:40%;--k:20;--bob:7s"><img class="dimg" src="img/dolphin-192.webp" width="192" height="142" alt="" loading="lazy" style="--s:120px;--m:80px"></span><i class="tw" style="left:41.1%;top:47.8%;--z:8px;--dl:2.88s;--c:#fff"></i><i class="tw" style="left:39.9%;top:78.1%;--z:8px;--dl:1.66s;--c:#bfe9ff"></i><i class="tw" style="left:58.8%;top:18.6%;--z:16px;--dl:1.15s;--c:#ffc1ee"></i><i class="tw" style="left:32.5%;top:38.5%;--z:16px;--dl:1.60s;--c:#fff"></i></div>
+  <div class="text rv" style="--dl:.12s">
+    <p class="eyebrow">Every day</p>
+    <h2>The <em>Daily Fish</em> and the tides</h2>
+    <p class="lead">Five levels a day, the same for everyone, one try, and a result to share. Every few days a new tide brings its own rule and a prize.</p>
+    <ul class="points"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600-2.600 7.900-2.600-7.900-7.900-2.600 7.900-2.600z"/></svg><span>A free gift every day</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600-2.600 7.900-2.600-7.900-7.900-2.600 7.900-2.600z"/></svg><span>Up to three stars in every zone</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600-2.600 7.900-2.600-7.900-7.900-2.600 7.900-2.600z"/></svg><span>The Sea Book keeps every creature you have met, with a fun fact for each</span></li></ul>
+    
+  </div>
+</div></section>
+
+<section class="sec" id="locals"><div class="wrap">
+  <div class="head rv"><h2>Meet the <em>locals</em></h2><p class="lead">Sixty sea creatures wait in the main game, each with a page in your Sea Book.</p></div>
+  <ul class="boss-grid">
+<li class="boss rv" style="--g:#e9b949;--dl:0.00s">
+  <img class="spr" src="img/seahorse-282.webp" width="114" height="200" alt="" loading="lazy" style="--s:176px;--m:124px">
+  <h3>Seahorse</h3>
+  <p class="chip">Zone 2</p>
+  <p class="does">In seahorses it is the father who carries the babies.</p>
+</li>
+<li class="boss rv" style="--g:#8cc2a8;--dl:0.08s">
+  <img class="spr" src="img/jelly-282.webp" width="200" height="134" alt="" loading="lazy" style="--s:176px;--m:124px">
+  <h3>Jellyfish</h3>
+  <p class="chip">Zone 3</p>
+  <p class="does">Jellyfish have no brain, no heart and no bones.</p>
+</li>
+<li class="boss rv" style="--g:#e0553f;--dl:0.16s">
+  <img class="spr" src="img/octopus-282.webp" width="200" height="169" alt="" loading="lazy" style="--s:176px;--m:124px">
+  <h3>Octopus</h3>
+  <p class="chip">Zone 7</p>
+  <p class="does">An octopus has three hearts and blue blood.</p>
+</li>
+<li class="boss rv" style="--g:#6fb7d9;--dl:0.24s">
+  <img class="spr" src="img/puffer-282.webp" width="200" height="181" alt="" loading="lazy" style="--s:176px;--m:124px">
+  <h3>Pufferfish</h3>
+  <p class="chip">Zone 8</p>
+  <p class="does">A pufferfish blows itself up like a ball when it is scared.</p>
+</li>
+<li class="boss rv" style="--g:#f2e6cc;--dl:0.00s">
+  <img class="spr" src="img/turtle-282.webp" width="200" height="190" alt="" loading="lazy" style="--s:176px;--m:124px">
+  <h3>Sea Turtle</h3>
+  <p class="chip">Zone 10</p>
+  <p class="does">Sea turtles return to the beach where they hatched to lay their eggs.</p>
+</li>
+<li class="boss rv" style="--g:#c98bd6;--dl:0.08s">
+  <img class="spr" src="img/manta-282.webp" width="200" height="195" alt="" loading="lazy" style="--s:176px;--m:124px">
+  <h3>Manta Ray</h3>
+  <p class="chip">Zone 14</p>
+  <p class="does">Manta rays have the biggest brains of all fish.</p>
+</li>
+<li class="boss rv" style="--g:#7fd08c;--dl:0.16s">
+  <img class="spr" src="img/narwhal-282.webp" width="200" height="100" alt="" loading="lazy" style="--s:176px;--m:124px">
+  <h3>Narwhal</h3>
+  <p class="chip">Zone 20</p>
+  <p class="does">A narwhal&#x27;s tusk is a very long tooth.</p>
+</li>
+<li class="boss rv" style="--g:#e98a5a;--dl:0.24s">
+  <img class="spr" src="img/seadragon-282.webp" width="200" height="180" alt="" loading="lazy" style="--s:176px;--m:124px">
+  <h3>Sea Dragon</h3>
+  <p class="chip">Zone 19</p>
+  <p class="does">The leafy sea dragon hides by looking like floating seaweed.</p>
+</li></ul>
+</div></section>
+
+<section class="sec" id="powerups"><div class="wrap">
+  <div class="head rv"><h2>Helpers for a <em>hard moment</em></h2><p class="lead">Six ways out of a tight spot.</p></div>
+  <ul class="pu-grid"><li class="pu rv" style="--dl:0.00s"><img src="img/ic_hint-192.webp" width="105" height="142" alt="" loading="lazy" style="--bd:-0.0s"><h3>Hint</h3><p>Shows where to look, and what for.</p></li><li class="pu rv" style="--dl:0.07s"><img src="img/ic_time-192.webp" width="123" height="141" alt="" loading="lazy" style="--bd:-0.7s"><h3>Extra Time</h3><p>Eight more seconds on the clock.</p></li><li class="pu rv" style="--dl:0.14s"><img src="img/ic_freeze-192.webp" width="174" height="156" alt="" loading="lazy" style="--bd:-1.4s"><h3>Freeze</h3><p>The whole school holds still.</p></li><li class="pu rv" style="--dl:0.21s"><img src="img/ic_net-192.webp" width="138" height="142" alt="" loading="lazy" style="--bd:-2.1s"><h3>Net</h3><p>Takes half of the fish away.</p></li><li class="pu rv" style="--dl:0.28s"><img src="img/ic_heart-192.webp" width="146" height="131" alt="" loading="lazy" style="--bd:-2.8s"><h3>Heart</h3><p>Gives one heart back.</p></li><li class="pu rv" style="--dl:0.35s"><img src="img/ic_double-192.webp" width="137" height="142" alt="" loading="lazy" style="--bd:-3.5s"><h3>Double Pearls</h3><p>Twice the pearls for 20 levels.</p></li></ul>
+</div></section>
+
+<section class="sec" id="medals"><div class="wrap">
+  <div class="head rv"><h2>20 <em>achievements</em></h2><p class="lead">With Google Play Games. Your progress is saved to your account.</p></div>
+  <ul class="md-grid"><li class="md rv" style="--dl:0.00s;--ul:0.50s"><span class="mdl"><img class="off" src="img/first_catch-128-off.webp" width="192" height="192" alt="" loading="lazy"><img class="on" src="img/first_catch-192.webp" width="192" height="192" alt="" loading="lazy"></span><h3>First Catch</h3><p>Find your first odd fish.</p></li><li class="md rv" style="--dl:0.06s;--ul:0.65s"><span class="mdl"><img class="off" src="img/sharp_eye-128-off.webp" width="191" height="192" alt="" loading="lazy"><img class="on" src="img/sharp_eye-192.webp" width="191" height="192" alt="" loading="lazy"></span><h3>Sharp Eye</h3><p>Reach level 10.</p></li><li class="md rv" style="--dl:0.12s;--ul:0.80s"><span class="mdl"><img class="off" src="img/deep_diver-128-off.webp" width="191" height="192" alt="" loading="lazy"><img class="on" src="img/deep_diver-192.webp" width="191" height="192" alt="" loading="lazy"></span><h3>Deep Diver</h3><p>Reach level 25.</p></li><li class="md rv" style="--dl:0.18s;--ul:0.95s"><span class="mdl"><img class="off" src="img/abyss_explorer-128-off.webp" width="192" height="192" alt="" loading="lazy"><img class="on" src="img/abyss_explorer-192.webp" width="192" height="192" alt="" loading="lazy"></span><h3>Abyss Explorer</h3><p>Reach level 50.</p></li><li class="md rv" style="--dl:0.24s;--ul:1.10s"><span class="mdl"><img class="off" src="img/quick_fin-128-off.webp" width="191" height="192" alt="" loading="lazy"><img class="on" src="img/quick_fin-192.webp" width="191" height="192" alt="" loading="lazy"></span><h3>Quick Fin</h3><p>Make 10 FAST finds in one run.</p></li><li class="md rv" style="--dl:0.00s;--ul:0.50s"><span class="mdl"><img class="off" src="img/combo_master-128-off.webp" width="191" height="192" alt="" loading="lazy"><img class="on" src="img/combo_master-192.webp" width="191" height="192" alt="" loading="lazy"></span><h3>Combo Master</h3><p>Reach a x5 combo.</p></li><li class="md rv" style="--dl:0.06s;--ul:0.65s"><span class="mdl"><img class="off" src="img/flawless_ten-128-off.webp" width="191" height="192" alt="" loading="lazy"><img class="on" src="img/flawless_ten-192.webp" width="191" height="192" alt="" loading="lazy"></span><h3>Flawless Ten</h3><p>Clear 10 levels in a row without losing a heart.</p></li><li class="md rv" style="--dl:0.12s;--ul:0.80s"><span class="mdl"><img class="off" src="img/gold_digger-128-off.webp" width="191" height="192" alt="" loading="lazy"><img class="on" src="img/gold_digger-192.webp" width="191" height="192" alt="" loading="lazy"></span><h3>Gold Digger</h3><p>Catch 10 gold fish in a single Gold Rush.</p></li><li class="md rv" style="--dl:0.18s;--ul:0.95s"><span class="mdl"><img class="off" src="img/treasure_hunter-128-off.webp" width="192" height="192" alt="" loading="lazy"><img class="on" src="img/treasure_hunter-192.webp" width="192" height="192" alt="" loading="lazy"></span><h3>Treasure Hunter</h3><p>Open 10 chests.</p></li><li class="md rv" style="--dl:0.24s;--ul:1.10s"><span class="mdl"><img class="off" src="img/pearl_collector-128-off.webp" width="191" height="192" alt="" loading="lazy"><img class="on" src="img/pearl_collector-192.webp" width="191" height="192" alt="" loading="lazy"></span><h3>Pearl Collector</h3><p>Collect 1,000 pearls in total.</p></li><li class="md rv" style="--dl:0.00s;--ul:0.50s"><span class="mdl"><img class="off" src="img/night_swimmer-128-off.webp" width="191" height="192" alt="" loading="lazy"><img class="on" src="img/night_swimmer-192.webp" width="191" height="192" alt="" loading="lazy"></span><h3>Night Swimmer</h3><p>Clear 10 Lights Out rounds.</p></li><li class="md rv" style="--dl:0.06s;--ul:0.65s"><span class="mdl"><img class="off" src="img/double_vision-128-off.webp" width="191" height="192" alt="" loading="lazy"><img class="on" src="img/double_vision-192.webp" width="191" height="192" alt="" loading="lazy"></span><h3>Double Vision</h3><p>Clear 25 Double Trouble rounds.</p></li><li class="md rv" style="--dl:0.12s;--ul:0.80s"><span class="mdl"><img class="off" src="img/high_tide-128-off.webp" width="191" height="192" alt="" loading="lazy"><img class="on" src="img/high_tide-192.webp" width="191" height="192" alt="" loading="lazy"></span><h3>High Tide</h3><p>Score 25,000 in one run.</p></li><li class="md rv" style="--dl:0.18s;--ul:0.95s"><span class="mdl"><img class="off" src="img/tsunami-128-off.webp" width="192" height="192" alt="" loading="lazy"><img class="on" src="img/tsunami-192.webp" width="192" height="192" alt="" loading="lazy"></span><h3>Tsunami</h3><p>Score 100,000 in one run.</p></li><li class="md rv" style="--dl:0.24s;--ul:1.10s"><span class="mdl"><img class="off" src="img/second_wind-128-off.webp" width="191" height="192" alt="" loading="lazy"><img class="on" src="img/second_wind-192.webp" width="191" height="192" alt="" loading="lazy"></span><h3>Second Wind</h3><p>Continue a run with an extra life and beat your best score.</p></li><li class="md rv" style="--dl:0.00s;--ul:0.50s"><span class="mdl"><img class="off" src="img/daily_diver-128-off.webp" width="191" height="192" alt="" loading="lazy"><img class="on" src="img/daily_diver-192.webp" width="191" height="192" alt="" loading="lazy"></span><h3>Daily Diver</h3><p>Claim the daily gift 7 times.</p></li><li class="md rv" style="--dl:0.06s;--ul:0.65s"><span class="mdl"><img class="off" src="img/cool_head-128-off.webp" width="191" height="192" alt="" loading="lazy"><img class="on" src="img/cool_head-192.webp" width="191" height="192" alt="" loading="lazy"></span><h3>Cool Head</h3><p>Use Freeze 20 times.</p></li><li class="md rv" style="--dl:0.12s;--ul:0.80s"><span class="mdl"><img class="off" src="img/big_haul-128-off.webp" width="191" height="192" alt="" loading="lazy"><img class="on" src="img/big_haul-192.webp" width="191" height="192" alt="" loading="lazy"></span><h3>Big Haul</h3><p>Use the Net 20 times.</p></li><li class="md rv" style="--dl:0.18s;--ul:0.95s"><span class="mdl"><img class="off" src="img/heart_of_the_sea-128-off.webp" width="192" height="192" alt="" loading="lazy"><img class="on" src="img/heart_of_the_sea-192.webp" width="192" height="192" alt="" loading="lazy"></span><h3>Heart of the Sea</h3><p>Clear 20 levels in one run without losing a heart.</p></li><li class="md rv" style="--dl:0.24s;--ul:1.10s"><span class="mdl"><img class="off" src="img/regular-128-off.webp" width="191" height="192" alt="" loading="lazy"><img class="on" src="img/regular-192.webp" width="191" height="192" alt="" loading="lazy"></span><h3>Old Salt</h3><p>Play 50 runs.</p></li></ul>
+</div></section>
+
+<section class="sec" id="gallery">
+  <div class="wrap"><div class="head rv"><h2>A look <em>inside</em></h2><p class="lead">Straight from the game.</p></div></div>
+  <div class="rail" tabindex="0" role="group" aria-label="More screenshots"><figure><span class="phone"><img src="img/shot-book-720.webp" srcset="img/shot-book-420.webp 420w, img/shot-book-720.webp 720w" sizes="240px" width="720" height="1267" alt="The Sea Book with the creatures met so far" loading="lazy" decoding="async"></span><figcaption>The Sea Book</figcaption></figure><figure><span class="phone"><img src="img/shot-map-720.webp" srcset="img/shot-map-420.webp 420w, img/shot-map-720.webp 720w" sizes="240px" width="720" height="1267" alt="The map of the 20 sea zones" loading="lazy" decoding="async"></span><figcaption>The map</figcaption></figure><figure><span class="phone"><img src="img/shot-tank-720.webp" srcset="img/shot-tank-420.webp 420w, img/shot-tank-720.webp 720w" sizes="240px" width="720" height="1267" alt="The Fish Tank" loading="lazy" decoding="async"></span><figcaption>The Fish Tank</figcaption></figure><figure><span class="phone"><img src="img/shot-tide-720.webp" srcset="img/shot-tide-420.webp 420w, img/shot-tide-720.webp 720w" sizes="240px" width="720" height="1267" alt="A tide level" loading="lazy" decoding="async"></span><figcaption>A tide</figcaption></figure><figure><span class="phone"><img src="img/shot-lights_out-720.webp" srcset="img/shot-lights_out-420.webp 420w, img/shot-lights_out-720.webp 720w" sizes="240px" width="720" height="1267" alt="A Lights Out round" loading="lazy" decoding="async"></span><figcaption>Lights Out</figcaption></figure></div>
+</section>
+<section class="sec tight"><div class="wrap notes"><div class="nt rv"><h3>Play offline</h3><p>No connection needed. Short levels that fit a spare minute.</p></div><div class="nt rv"><h3>Free to play</h3><p>With ads and optional purchases, including a one-time purchase that removes the ads.</p></div><div class="nt rv"><h3>Runs on older phones</h3><p>Smooth on older phones too, with a Lite graphics option.</p></div></div></section>
+
+<section class="band" id="get"><div class="band-art" aria-hidden="true"><span class="fl" style="left:4%;top:24%;--k:16;--bob:6s"><img class="dimg" src="img/hero_fish-304.webp" width="304" height="186" alt="" loading="lazy" style="--s:190px;--m:100px"></span><span class="fl" style="left:82%;top:16%;--k:16;--bob:8s"><img class="dimg" src="img/narwhal-192.webp" width="192" height="96" alt="" loading="lazy" style="--s:120px;--m:70px"></span><span class="fl" style="left:80%;top:64%;--k:16;--bob:7s"><img class="dimg" src="img/seadragon-160.webp" width="160" height="144" alt="" loading="lazy" style="--s:100px;--m:60px"></span><span class="fl" style="left:12%;top:72%;--k:16;--bob:9s"><img class="dimg" src="img/nautilus-128.webp" width="128" height="108" alt="" loading="lazy" style="--s:80px;--m:50px"></span></div>
+  <div class="wrap rv"><i class="tw" style="left:19.7%;top:43.3%;--z:16px;--dl:3.87s;--c:#fff"></i><i class="tw" style="left:73.4%;top:56.6%;--z:12px;--dl:3.51s;--c:#ffe9a8"></i><i class="tw" style="left:79.5%;top:7.4%;--z:12px;--dl:2.53s;--c:#bfe9ff"></i><i class="tw" style="left:91.5%;top:38.4%;--z:20px;--dl:3.14s;--c:#fff"></i><i class="tw" style="left:83.1%;top:43.2%;--z:20px;--dl:1.55s;--c:#bfe9ff"></i><i class="tw" style="left:10.2%;top:8.8%;--z:10px;--dl:2.52s;--c:#fff"></i><i class="tw" style="left:93.7%;top:71.7%;--z:8px;--dl:3.02s;--c:#ffe9a8"></i><i class="tw" style="left:38.6%;top:42.2%;--z:12px;--dl:1.26s;--c:#fff"></i>
+    <h2>Can you spot the <em>odd fish</em>?</h2><p class="lead">Free to play on Android phones and tablets.</p><span class="cta soon"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600-2.600 7.900-2.600-7.900-7.900-2.600 7.900-2.600z"/></svg><span>Coming soon to Google Play</span></span><p class="note">Now in closed testing on Android.</p>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap">
+  <a class="studio" href="https://biberbit.com/"><img src="img/studio.png" width="36" height="36" alt="">BiberBit Studio</a>
+  <nav aria-label="Footer">
+    <a href="https://biberbit.com/odd-fish-privacy.html">Privacy policy</a>
+    <a href="mailto:support@biberbit.com">support@biberbit.com</a>
+    <span>&copy; 2026 BiberBit Studio</span>
+  </nav>
+  <p class="legal">Google Play and Android are trademarks of Google LLC.</p>
+</div></footer>
+
+<script>
+(function(){
+  var calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var root = document.documentElement, lite = false;
+  try { lite = sessionStorage.getItem("lite") === "1"; } catch (e) {}
+  if (/[?&]calm\b/.test(location.search)) lite = true;      /* add ?calm to the address to see calm mode */
+  if (lite) root.classList.add("lite");
+
+  /* ---- sky: every star is painted once; a few big ones twinkle inside their own small patch ---- */
+  var back = document.getElementById("sky"), front = document.getElementById("sky2");
+  var bg = back.getContext("2d"), fg = front.getContext("2d");
+  var W = 0, H = 0, big = [], shot = null, box = null, nextShot = 3000, lastSky = 0;
+  var tints = ["255,255,255", "255,232,170", "190,222,255", "255,196,240"];
+  function star(g, s, a){
+    g.fillStyle = "rgba(" + s.c + "," + a + ")";
+    g.beginPath(); g.arc(s.x, s.y, s.r, 0, 6.28); g.fill();
+    if (s.big){
+      var l = s.r * (2.5 + 4 * a);
+      g.strokeStyle = "rgba(" + s.c + "," + a * .6 + ")"; g.lineWidth = .8;
+      g.beginPath(); g.moveTo(s.x - l, s.y); g.lineTo(s.x + l, s.y); g.moveTo(s.x, s.y - l); g.lineTo(s.x, s.y + l); g.stroke();
+    }
+  }
+  function still(){ fg.clearRect(0, 0, W, H); for (var i = 0; i < big.length; i++) star(fg, big[i], .8); shot = null; box = null; }
+  /* calm mode: the sky becomes one picture behind the page that scrolls with it, so nothing is layered */
+  function flatten(){
+    try {
+      bg.save(); bg.setTransform(1, 0, 0, 1, 0, 0); bg.drawImage(front, 0, 0); bg.restore();
+      root.style.setProperty("--stars", "url(" + back.toDataURL("image/png") + ")");
+      root.style.setProperty("--starsz", W + "px " + H + "px");
+    } catch (e) {}
+  }
+  function size(){
+    if (innerWidth === W && innerHeight <= H) return;   /* a phone hiding its address bar is not a new sky */
+    var d = Math.min(window.devicePixelRatio || 1, 1.5);
+    W = innerWidth; H = innerHeight + 120;
+    [back, front].forEach(function(c){ c.width = W * d; c.height = H * d; c.style.height = H + "px"; c.getContext("2d").setTransform(d, 0, 0, d, 0, 0); });
+    big = []; shot = null; box = null;
+    for (var i = 0, n = Math.round(Math.min(260, W * H / 5200)); i < n; i++){
+      var s = {x: Math.random() * W, y: Math.random() * H, c: tints[Math.random() * tints.length | 0], p: Math.random() * 6.28, v: .7 + Math.random() * 2.2};
+      s.big = Math.random() < .13; s.r = s.big ? 1.3 + Math.random() * 1.2 : .4 + Math.random() * .9;
+      if (s.big && big.length < 34) big.push(s); else star(bg, s, s.big ? .8 : .3 + Math.random() * .6);
+    }
+    if (calm || lite) still();
+    if (lite) flatten();
+  }
+  function sky(t, dt){
+    if (t - lastSky >= 33){
+      lastSky = t;
+      for (var i = 0; i < big.length; i++){
+        var s = big[i], l = s.r * 6.5 + 2;
+        fg.clearRect(s.x - l, s.y - l, l * 2, l * 2);
+        star(fg, s, .25 + .75 * (.5 + .5 * Math.sin(t * .001 * s.v + s.p)));
+      }
+    }
+    if (!shot && t > nextShot){
+      var dir = Math.random() < .5 ? 1 : -1;
+      shot = {x: W * (.2 + Math.random() * .6), y: H * Math.random() * .35, vx: dir * (.3 + Math.random() * .18), vy: .13 + Math.random() * .1, life: 1};
+      nextShot = t + 4000 + Math.random() * 6000;
+    }
+    if (shot){
+      if (box) fg.clearRect(box[0], box[1], box[2], box[3]);
+      shot.x += shot.vx * dt; shot.y += shot.vy * dt; shot.life -= dt / 1300;
+      if (shot.life <= 0){ shot = null; box = null; return; }
+      var tx = shot.x - shot.vx * 420, ty = shot.y - shot.vy * 420;
+      var tail = fg.createLinearGradient(shot.x, shot.y, tx, ty);
+      tail.addColorStop(0, "rgba(255,255,255," + shot.life + ")"); tail.addColorStop(1, "rgba(255,255,255,0)");
+      fg.strokeStyle = tail; fg.lineWidth = 2; fg.lineCap = "round";
+      fg.beginPath(); fg.moveTo(shot.x, shot.y); fg.lineTo(tx, ty); fg.stroke();
+      box = [Math.min(shot.x, tx) - 4, Math.min(shot.y, ty) - 4, Math.abs(shot.x - tx) + 8, Math.abs(shot.y - ty) + 8];
+    }
+  }
+  size(); addEventListener("resize", size);
+
+  /* ---- sprites: a small canvas each, pictures drawn from one decoded strip, each melting into the next ---- */
+  var players = [], lastSpr = 0;
+  function paint(p, k, a){
+    var g = p.g, s = p.px;
+    g.clearRect(0, 0, s, s); g.globalAlpha = 1;
+    g.drawImage(p.img, k * s, 0, s, s, 0, 0, s, s);
+    if (a > .02){ g.globalAlpha = a; g.drawImage(p.img, ((k + 1) % p.n) * s, 0, s, s, 0, 0, s, s); }
+  }
+  function loadSprite(p){
+    if (p.asked) return;
+    p.asked = true;
+    var im = new Image();
+    function ready(){ if (!p.img && im.naturalWidth){ p.img = im; paint(p, 0, 0); } }
+    im.onload = ready; im.src = p.c.dataset.src;
+    if (im.decode) im.decode().then(ready, function(){});
+  }
+  /* half of a belt lane must be wider than the screen, or a gap opens at the end of each loop on a wide screen:
+     its items are doubled here, before the players are made, so copied canvases become players too */
+  Array.prototype.forEach.call(document.querySelectorAll(".belt .track"), function(t){
+    var want = Math.max(innerWidth, screen.width || 0) + 120;
+    while (t.scrollWidth && t.scrollWidth / 2 < want && t.children.length < 256) t.insertAdjacentHTML("beforeend", t.innerHTML);
+  });
+  document.querySelectorAll("canvas.spr").forEach(function(c){
+    var p = {c: c, g: c.getContext("2d"), n: +c.dataset.n, d: +c.dataset.d * 1000, px: c.width, img: null, asked: false,
+             on: false, hold: c.hasAttribute("data-hold"), hard: c.hasAttribute("data-hard"), hot: false, drawn: -1, off: Math.random() * 2000};
+    players.push(p); c._p = p;
+    if (c.hasAttribute("data-now")) loadSprite(p);
+    if (p.hold){
+      var host = c.closest(".boss,.tease") || c;
+      host.addEventListener("pointerenter", function(){ p.hot = true; });
+      host.addEventListener("pointerleave", function(){ p.hot = false; });
+    }
+  });
+  function sprites(t){
+    if (t - lastSpr < (lite ? 90 : 15)) return;     /* calm mode: about 11 pictures a second, no melting */
+    lastSpr = t;
+    for (var i = 0; i < players.length; i++){
+      var p = players[i];
+      if (!p.on || !p.img || (p.hold && !p.hot)) continue;
+      var pos = ((t + p.off) % p.d) / p.d * p.n, k = pos | 0;
+      if (lite || p.hard){ if (k !== p.drawn){ paint(p, k, 0); p.drawn = k; } } else paint(p, k, pos - k);
+    }
+  }
+
+  /* ---- the planet belt slides by itself and can be dragged with a finger or the mouse. Every .track in it is a
+     lane holding its items twice, with its own speed and direction (data-v: pixels per millisecond, minus = left) ---- */
+  var beltSec = document.querySelector(".belt"), lanes = [], beltSkip = false;
+  if (beltSec) Array.prototype.forEach.call(beltSec.querySelectorAll(".track"), function(el){
+    var L = {el: el, x: 0, half: 0, v: parseFloat(el.getAttribute("data-v")) || -.045, drag: false, last: 0};
+    el.addEventListener("pointerdown", function(e){ L.drag = true; L.last = e.clientX; el.classList.add("drag"); try { el.setPointerCapture(e.pointerId); } catch (x) {} });
+    el.addEventListener("pointermove", function(e){ if (L.drag){ L.x += e.clientX - L.last; L.last = e.clientX; } });
+    ["pointerup", "pointercancel"].forEach(function(n){ el.addEventListener(n, function(){ L.drag = false; el.classList.remove("drag"); }); });
+    lanes.push(L);
+  });
+  function measure(){
+    lanes.forEach(function(L){
+      L.half = L.el.scrollWidth / 2;
+      /* a short lane of plain pictures is doubled until half of it covers the screen, so no gap shows on wide screens */
+      while (L.half && L.half < innerWidth + 120 && !L.el.querySelector("canvas") && L.el.children.length < 256){
+        L.el.insertAdjacentHTML("beforeend", L.el.innerHTML);
+        L.half = L.el.scrollWidth / 2;
+      }
+    });
+  }
+  if (lanes.length){ measure(); addEventListener("resize", measure); addEventListener("load", measure); }
+  function belt(dt){
+    if (!beltSec.classList.contains("live")) return;
+    var skip = lite && (beltSkip = !beltSkip);     /* calm mode: move them on every other frame */
+    lanes.forEach(function(L){
+      if (!L.half) return;
+      if (!L.drag && !calm) L.x += dt * L.v;
+      if (skip && !L.drag) return;
+      if (L.x <= -L.half) L.x += L.half; else if (L.x > 0) L.x -= L.half;
+      L.el.style.transform = "translate3d(" + L.x.toFixed(2) + "px,0,0)";
+    });
+  }
+
+  /* ---- one loop; it also watches the pace and calms the page down on a slow device ---- */
+  function goLite(){
+    lite = true; root.classList.add("lite"); still(); flatten();
+    try { sessionStorage.setItem("lite", "1"); } catch (e) {}
+  }
+  var prev = 0, acc = 0, cnt = 0, slowRun = 0, watchFrom = 0;
+  addEventListener("load", function(){ watchFrom = performance.now() + 2500; });
+  function frame(t){
+    requestAnimationFrame(frame);
+    var dt = Math.min(t - prev, 100); prev = t;
+    if (!lite && watchFrom && t > watchFrom){
+      acc += dt; cnt++;
+      if (acc >= 1000){ slowRun = cnt < 26 ? slowRun + 1 : 0; acc = 0; cnt = 0; if (slowRun >= 2) goLite(); }
+    }
+    if (lanes.length) belt(dt);
+    if (calm) return;
+    if (!lite) sky(t, dt);
+    sprites(t);
+  }
+  requestAnimationFrame(frame);
+
+  /* ---- what is on screen: lazy strips, running sprites, scroll reveal, live sections, counters ---- */
+  var io = "IntersectionObserver" in window;
+  if (io){
+    root.classList.add("io");
+    var lv = new IntersectionObserver(function(es){ es.forEach(function(e){ e.target.classList.toggle("live", e.isIntersecting); }); }, {rootMargin: "80px"});
+    document.querySelectorAll("main>section").forEach(function(el){ lv.observe(el); });
+    var near = new IntersectionObserver(function(es){ es.forEach(function(e){ if (e.isIntersecting){ loadSprite(e.target._p); near.unobserve(e.target); } }); }, {rootMargin: "500px"});
+    var seen = new IntersectionObserver(function(es){ es.forEach(function(e){ e.target._p.on = e.isIntersecting; }); }, {rootMargin: "60px"});
+    players.forEach(function(p){ near.observe(p.c); seen.observe(p.c); });
+    var rv = new IntersectionObserver(function(es){ es.forEach(function(e){ if (e.isIntersecting){ e.target.classList.add("in"); rv.unobserve(e.target); } }); }, {threshold: .14});
+    document.querySelectorAll(".rv").forEach(function(el){ rv.observe(el); });
+  } else {
+    players.forEach(function(p){ p.on = true; loadSprite(p); });
+    document.querySelectorAll(".rv").forEach(function(el){ el.classList.add("in"); });
+    if (beltSec) beltSec.classList.add("live");
+  }
+  if (!calm) document.querySelectorAll("[data-count]").forEach(function(el){
+    var to = +el.dataset.count, t0 = null;
+    function step(t){ if (!t0) t0 = t; var k = Math.min((t - t0) / 1500, 1); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); }
+    el.textContent = "0"; setTimeout(function(){ requestAnimationFrame(step); }, 500);
+  });
+
+  if (calm) return;
+  /* the floating things lean away from the pointer: only in the sections on screen */
+  var raf = 0, mx = 0, my = 0;
+  addEventListener("pointermove", function(e){
+    if (lite || e.pointerType === "touch") return;
+    mx = (e.clientX / innerWidth - .5).toFixed(3); my = (e.clientY / innerHeight - .5).toFixed(3);
+    if (raf) return;
+    raf = requestAnimationFrame(function(){
+      raf = 0;
+      var els = document.querySelectorAll("section.live .stage,section.live .media");
+      for (var i = 0; i < els.length; i++){ els[i].style.setProperty("--px", mx); els[i].style.setProperty("--py", my); }
+    });
+  }, {passive: true});
+  /* a burst of sparks wherever you click or tap */
+  var hues = ["#fff", "#ffe07a", "#ff9be0", "#9fe8ff"];
+  addEventListener("pointerdown", function(e){
+    if (lite) return;
+    for (var i = 0; i < 8; i++){
+      var s = document.createElement("i"), a = Math.random() * 6.28, r = 34 + Math.random() * 54;
+      s.className = "spk";
+      s.style.cssText = "left:" + (e.clientX - 6) + "px;top:" + (e.clientY - 6) + "px;--dx:" + Math.cos(a) * r + "px;--dy:" + Math.sin(a) * r + "px;--c:" + hues[i % 4];
+      s.addEventListener("animationend", function(){ this.remove(); });
+      document.body.appendChild(s);
+    }
+  }, {passive: true});
+})();
+</script>
+</body>
+</html>

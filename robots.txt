@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://oddfish.biberbit.com/sitemap.xml
