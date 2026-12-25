@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odd Fish: a friend challenges you</title>
+<meta name="description" content="Five schools of fish, one odd one in each. You and your friend get the very same fish. Who has the sharper eye?">
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Can you find the odd fish faster than me?">
+<meta property="og:description" content="Five schools, one try each. You get the very same fish.">
+<meta property="og:image" content="https://oddfish.biberbit.com/c/challenge.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0d2a30">
+<link rel="icon" type="image/png" href="../img/icon-192.png">
+<style>
+@font-face{font-family:"display";src:url(../fonts/OddFishTail.woff) format("woff");font-display:swap}
+@font-face{font-family:"body";src:url(../fonts/Fredoka.woff) format("woff");font-weight:300 700;font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:28px 18px;
+ font-family:"body",system-ui,sans-serif;color:#f2e6cc;background:#14404a linear-gradient(100deg,#0d2a30 0 18%,#1b4f59 18% 30%,#123a42 30% 52%,#1d5661 52% 66%,#113740 66%);text-align:center}
+.logo{width:min(300px,62vw);height:auto}
+main{width:min(460px,100%);background:#1f4a52;border-radius:14px;box-shadow:8px 9px 0 #0c2227;padding:28px 22px 26px}
+h1{margin:0 0 6px;font:400 2rem/1.15 "display",sans-serif;color:#e9b949;text-shadow:3px 3px 0 #14191b}
+.res{margin:16px 0 4px;font:400 2.15rem/1.15 "display",sans-serif}
+p{margin:10px 0;font-size:1.06rem;line-height:1.5;color:#cfe3d6}
+a.btn{display:block;margin-top:14px;padding:17px 12px;border-radius:10px;text-decoration:none;font:400 1.45rem/1.1 "display",sans-serif;box-shadow:5px 6px 0 #0c2227}
+a.btn:active{transform:translate(3px,4px);box-shadow:2px 2px 0 #0c2227}
+a.btn:focus-visible{outline:3px solid #f2e6cc;outline-offset:3px}
+.gold{background:#e9b949;color:#14191b}
+.sea{background:#8cc2a8;color:#14191b;font-size:1.1rem!important}
+.fish{display:flex;justify-content:center;align-items:center;gap:8px;margin:14px 0 2px}
+.fish img{width:17%;height:auto}
+.fish img.odd{transform:scale(1.12)}
+.small{font-size:.92rem;opacity:.85}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<img class="logo" src="../img/logo-900.webp" alt="Odd Fish" width="581" height="493">
+<main>
+  <h1 id="title">A friend challenges you</h1>
+  <div class="fish" aria-hidden="true"><img src="../img/fish_blue-154.webp" alt=""><img src="../img/fish_blue-154.webp" alt=""><img class="odd" src="../img/hero_fish-304.webp" alt=""><img src="../img/fish_blue-154.webp" alt=""><img src="../img/fish_blue-154.webp" alt=""></div>
+  <div class="res" id="res" hidden></div>
+  <p id="text">Five schools of fish, one odd one in each. You get the very same fish and one try. Who has the sharper eye?</p>
+  <a class="btn gold" id="play" href="https://play.google.com/store/apps/details?id=com.biberbit.oddfish">Play the challenge</a>
+  <a class="btn sea" id="get" href="https://play.google.com/store/apps/details?id=com.biberbit.oddfish">Get the free game</a>
+  <p class="small" id="note" hidden>Odd Fish is an Android game. Open this link on an Android phone to play.</p>
+</main>
+<script>
+(function(){
+  var store="https://play.google.com/store/apps/details?id=com.biberbit.oddfish";
+  var m=/^(1[0-9A-Z]{5})-([0-5])-([0-9]{1,4})$/.exec(new URLSearchParams(location.search).get("s")||"");
+  var android=/Android/i.test(navigator.userAgent),play=document.getElementById("play"),get=document.getElementById("get");
+  if(m){
+    // the Play Store hands "referrer" to the game after the first install, so the challenge is not lost on the way
+    store+="&referrer="+encodeURIComponent("utm_source=challenge&utm_medium=friend&chal="+m[0]);
+    var r=document.getElementById("res");
+    r.textContent=m[2]+" of 5 in "+(m[3]/10).toFixed(1)+" s";
+    r.hidden=false;
+    document.getElementById("text").textContent="That is your friend's result. You get the very same five schools of fish and one try. Can you beat it?";
+  }
+  get.href=store;
+  if(android&&m){
+    play.href="intent://c/"+m[0]+"#Intent;scheme=oddfish;package=com.biberbit.oddfish;S.browser_fallback_url="+encodeURIComponent(store)+";end";
+  }else{
+    play.hidden=true;get.className="btn gold";
+    if(!android)document.getElementById("note").hidden=false;
+  }
+})();
+</script>
+</body>
+</html>
